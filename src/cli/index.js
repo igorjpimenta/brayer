@@ -8,6 +8,7 @@ import { runWebhook } from "./webhook.js";
 import { runOrder } from "./order.js";
 import { runAttempt } from "./attempt.js";
 import { runCheckpoint } from "./checkpoint.js";
+import { runMemory } from "./memory.js";
 import { runAdoption } from "./adoption.js";
 import { runDoctor } from "./doctor.js";
 
@@ -28,6 +29,11 @@ Usage:
   brayer order ready [--limit N]
   brayer attempt running --session SID
   brayer checkpoint write --session SID [--summary S] [--state JSON] [--kind K]
+  brayer memory write --agent A --value V [--key K] [--kind K] [--tags a,b] [--harness H] [--confidence N] [--source-order ID]
+  brayer memory get --agent A (--id ID | --key K) [--harness H]
+  brayer memory search --agent A --query Q [--kind K] [--limit N] [--harness H]
+  brayer memory list --agent A [--kind K] [--limit N] [--harness H]
+  brayer memory forget --agent A (--id ID | --key K) [--harness H]
   brayer webhook set --harness H --url U [--bearer B] [--timeout-ms N]
   brayer webhook list
   brayer webhook remove --harness H
@@ -82,6 +88,11 @@ export async function main(argv = process.argv.slice(2), { env = process.env, lo
 
   if (command === "checkpoint") {
     await runCheckpoint({ rest, env, logger });
+    return;
+  }
+
+  if (command === "memory") {
+    await runMemory({ rest, env, logger });
     return;
   }
 

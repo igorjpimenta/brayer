@@ -1,5 +1,6 @@
 import { attemptDefs, attemptHandlers } from "./attempts.js";
 import { handoffDefs, handoffHandlers } from "./handoff.js";
+import { memoryDefs, memoryHandlers } from "./memory.js";
 import { orderDefs, orderHandlers } from "./orders.js";
 import { verdictDefs, verdictHandlers } from "./verdicts.js";
 
@@ -8,6 +9,7 @@ const TOOL_DEFS = [
   ...attemptDefs,
   ...handoffDefs,
   ...verdictDefs,
+  ...memoryDefs,
 ];
 
 const HANDLERS = {
@@ -15,6 +17,7 @@ const HANDLERS = {
   ...attemptHandlers,
   ...handoffHandlers,
   ...verdictHandlers,
+  ...memoryHandlers,
 };
 
 export function createToolHandlers(store) {

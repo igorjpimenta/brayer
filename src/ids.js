@@ -15,3 +15,4 @@ export function newCheckpointId() { return `CP-${suffix()}`; }
 export function newEvidenceId() { return `EV-${suffix()}`; }
 export function newVerdictId() { return `VD-${suffix()}`; }
 export function newPlaybookId() { return `PB-${suffix()}`; }
+export function newMemoryId() { return `MEM-${suffix()}`; }

@@ -5,6 +5,7 @@ import {
   integer,
   real,
   index,
+  uniqueIndex,
   check,
 } from "drizzle-orm/sqlite-core";
 
@@ -24,6 +25,7 @@ export const APPROVAL_MODES = ["auto", "evidence", "human"];
 export const ATTEMPT_STATUSES = ["running", "finished", "failed", "abandoned"];
 export const EVIDENCE_KINDS = ["diff", "test", "lint", "screenshot", "artifact", "log"];
 export const VERDICT_DECISIONS = ["approve", "reject", "escalate", "rollback"];
+export const MEMORY_KINDS = ["fact", "preference", "profile", "procedure", "note"];
 
 const inList = (values) => sql.raw(values.map((v) => `'${v}'`).join(", "));
 
@@ -142,6 +144,29 @@ export const playbooks = sqliteTable("playbooks", {
   status: text("status").notNull().default("draft"),
   createdAt: integer("created_at").notNull(),
 });
+
+// Durable agent knowledge, scoped harness+agent (never session or order).
+// Checkpoints describe one attempt; memories survive every order the agent
+// works. The unique key makes a write an upsert, so a fact is corrected in
+// place instead of accumulating stale copies.
+export const memories = sqliteTable("memories", {
+  id: text("id").primaryKey(),
+  harness: text("harness").notNull(),
+  agent: text("agent").notNull(),
+  key: text("key").notNull(),
+  kind: text("kind").notNull().default("fact"),
+  value: text("value").notNull(),
+  tags: text("tags"),
+  confidence: real("confidence"),
+  sourceWorkOrderId: text("source_work_order_id"),
+  createdAt: integer("created_at").notNull(),
+  updatedAt: integer("updated_at").notNull(),
+}, (table) => [
+  check("memories_kind", sql`${table.kind} IN (${inList(MEMORY_KINDS)})`),
+  uniqueIndex("idx_memories_scope_key").on(table.harness, table.agent, table.key),
+  index("idx_memories_scope").on(table.harness, table.agent),
+  index("idx_memories_scope_kind").on(table.harness, table.agent, table.kind),
+]);
 
 export const webhookTargets = sqliteTable("webhook_targets", {
   harness: text("harness").primaryKey(),
