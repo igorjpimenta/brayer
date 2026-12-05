@@ -16,6 +16,7 @@ Brayer is a vendor-neutral work-order desk for coding agents. It records the wor
 - **Evidence attached** — diff, tests, screenshots, artifacts, all content-addressed by sha256.
 - **Verdict recorded** — approve, reject, escalate or rollback, with an audit event.
 - **Resume exact** — a leased attempt can die and continue in any harness without a re-brief.
+- **Memory kept** — durable harness+agent facts and preferences that outlive every order, corrected by key instead of accumulating stale copies.
 
 It is local-first and vendor-neutral: OpenCode, OpenClaw and future harnesses are adapters, not the product. A work order is self-contained — no external planner task id is required. Stable releases publish since `2026.11.7` ([release notes](docs/releases.md)).
 
@@ -54,6 +55,7 @@ brayer_order_create  { title: "refactor invoice parser", goal: "…",
 brayer_order_claim   { orderId: "WO-…" }     # plugin stamps identity and opens the attempt
 … work …
 brayer_evidence_attach / brayer_checkpoint_write
+brayer_memory_write  { key: "voice", kind: "profile", value: "…" }   # durable across orders
 brayer_attempt_finish → review → brayer_verdict_issue
 ```
 
@@ -71,7 +73,7 @@ All MCP tools and their contracts are defined in [`src/tools/`](src/tools/index.
 
 ## How it fits together
 
-- The **Store** is one SQLite database (`~/.brayer/store.sqlite`) with content-addressed evidence blobs — the single source of truth, migrates applied on open.
+- The **Store** is one SQLite database (`~/.brayer/store.sqlite`) with content-addressed evidence blobs — the single source of truth, migrations applied on open. Work orders, checkpoints and durable agent memory live in the same database.
 - The **MCP server** exposes the whole desk as Brayer tools over stdio (one pipe per harness) or streamable HTTP (one shared daemon). Identity is stamped at the transport edge.
 - The **Event stream** (`brayer serve --ws`) and claim webhooks notify dashboards and wake idle agents when work arrives.
 - **Harness adapters** (`@igorjpimenta/brayer-openclaw`, `@igorjpimenta/brayer-opencode`) stamp identity, inject a session-start ready-work digest, checkpoint on turn end (OpenClaw) / session idle (OpenCode), and receive claim webhooks. The optional `brayer-wake` bridge prompts an OpenCode session when a webhook fires.
@@ -185,6 +187,26 @@ loopback port, registers that URL with the daemon, receives the claim webhook,
 and prompts the claiming session through the OpenCode SDK — see
 [webhooks and wake](docs/webhooks.md).
 
+## Durable memory
+
+A checkpoint answers “where was this attempt?”. Memory answers “what does this
+agent know?”. It is scoped `harness + agent` and survives every session and
+order; a session can end, an order can be approved or rejected, and the memory
+remains.
+
+| Tool | Purpose |
+| --- | --- |
+| `brayer_memory_write` | Write a keyed fact (upsert) or append a note without a key |
+| `brayer_memory_get` | Read one memory by id or key |
+| `brayer_memory_search` | Search key, value and tags |
+| `brayer_memory_list` | List the agent's memories, newest first |
+| `brayer_memory_forget` | Delete one memory |
+
+Every call is scoped to the caller's identity: one agent cannot read or write
+another agent's memory. Kinds are `fact`, `preference`, `profile`, `procedure`
+and `note`. Passing a key corrects the existing fact in place; omitting it
+appends a new note. See [memory](docs/memory.md).
+
 ## The order lifecycle
 
 An order moves from ready through a claim and a running attempt to review. The
@@ -214,6 +236,7 @@ Claim leases, attempt caps, and the checkpoint/evidence validation rules: [lifec
 | --- | --- |
 | Configure ports, bearer, store, webhooks | [Configuration](docs/configuration.md) |
 | Understand claim/lease/verdict rules | [Lifecycle](docs/lifecycle.md) |
+| Store durable agent facts and preferences | [Memory](docs/memory.md) |
 | Wake idle agents on claims | [Webhooks and wake bridge](docs/webhooks.md) |
 | Run it on a host persistently | [Docker](docs/docker.md) |
 | Publish a release | [Releases](docs/releases.md) |
@@ -223,8 +246,8 @@ Claim leases, attempt caps, and the checkpoint/evidence validation rules: [lifec
 A brayer is the printer's small hand roller that applies ink evenly to type. It
 does not rewrite the page, and it does not keep the manuscript. It puts the ink
 exactly where the work needs it. Brayer applies context to the work — the order,
-the checkpoint, the proof, the decision — instead of piling another transcript
-into the context window.
+the checkpoint, the proof, the decision, the durable fact — instead of piling
+another transcript into the context window.
 
 ## Development
 

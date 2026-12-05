@@ -75,6 +75,26 @@ Evidence attach is an attempt-time action: it must land before
 `attempt_finish`, because verdict approvals require at least one evidence row
 and evidence cannot be added after the attempt closes.
 
+## Durable memory
+
+Memory is the one store whose lifetime is not tied to an order. It is keyed
+`harness + agent`, so it survives sessions, attempts, verdicts and order
+deletion. `source_work_order_id` is provenance only — there is no foreign key,
+because a fact must not disappear when the order that taught it is cleaned up.
+
+```mermaid
+flowchart LR
+  A[Agent session] -->|memory_write| M[(harness + agent memory)]
+  M -->|memory_get / search / list| B[Any later session]
+  C[Work order] -.->|source only| M
+  C -->|deleted| X[Order gone]
+  X -.->|memory remains| M
+```
+
+Writes with a key upsert in place; writes without a key append. Reads and
+writes are scoped to the caller's identity, so one agent cannot inspect or
+correct another agent's memory. See [memory](memory.md).
+
 ## Verdict and resume
 
 A verdict closes review or blocked work. Reject and escalate remain resumable;

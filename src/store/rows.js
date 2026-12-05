@@ -101,6 +101,23 @@ export function rowVerdict(r) {
   };
 }
 
+export function rowMemory(r) {
+  if (!r) return null;
+  return {
+    id: r.id,
+    harness: r.harness,
+    agent: r.agent,
+    key: r.key,
+    kind: r.kind,
+    value: r.value,
+    tags: jsonIn(r.tags),
+    confidence: r.confidence,
+    sourceWorkOrderId: r.source_work_order_id,
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
+  };
+}
+
 export function rowEvent(r) {
   if (!r) return null;
   return {

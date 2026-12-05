@@ -11,6 +11,7 @@ import { createEvidenceApi } from "./store/evidence.js";
 import { createVerdictApi } from "./store/verdicts.js";
 import { createResumeApi } from "./store/resume.js";
 import { createAdoptionApi } from "./store/adoption.js";
+import { createMemoryApi } from "./store/memory.js";
 
 export function createStore({ dbPath, logger, config } = {}) {
   const cfg = resolveConfig({ explicit: config ?? {} });
@@ -46,6 +47,7 @@ export function createStore({ dbPath, logger, config } = {}) {
   const verdict = createVerdictApi({ db, insertEvent, orderApi: order, evidenceApi: evidence });
   const resume = createResumeApi({ db, insertEvent, orderApi: order, checkpointApi: checkpoint });
   const adoption = createAdoptionApi({ db });
+  const memory = createMemoryApi({ db });
 
   return {
     db,
@@ -58,6 +60,7 @@ export function createStore({ dbPath, logger, config } = {}) {
     verdict,
     resume,
     adoption,
+    memory,
     webhook,
     event: eventApi,
     insertEvent,
